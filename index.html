@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>ココフォリア OBS CSSメーカー</title>
+<style>
+:root{color-scheme:light;--bg:#f3f3f3;--panel:#fff;--line:#d5d5d5;--text:#262626;--muted:#666;--accent:#333;--green:#286c42}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",Meiryo,sans-serif}
+button,input,select,textarea{font:inherit}
+button,select{cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #777;outline-offset:2px}
+a{color:#444;text-decoration:underline}
+button{border:1px solid var(--line);border-radius:5px;padding:7px 13px;color:#333;background:#fff;font-size:13px;font-weight:500}
+button:hover{background:#ededed}
+button.primary,.modebar button[aria-pressed=true]{background:#333;color:#fff;border-color:#333}
+button.primary:hover,.modebar button[aria-pressed=true]:hover{background:#4d4d4d}
+.shell{max-width:1120px;margin:auto;padding:40px 24px 24px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+h1{font-size:25px;font-weight:700;margin:0;line-height:1.4}
+h2{font-size:16px;margin:0;font-weight:700}
+h3{font-size:14px;margin:0 0 9px;color:#333}
+.subtitle{font-size:13px;color:#666;margin:7px 0 0}
+.modebar{display:flex;gap:6px;flex-wrap:wrap;margin:24px 0 16px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.panel{border:1px solid #ddd;background:#fff;border-radius:7px;overflow:hidden}
+.section{padding:16px}
+.section+.section{border-top:1px solid #e8e8e8}
+.heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.muted{font-size:13px;color:var(--muted);margin:0 0 10px}
+.pill{font-size:12px;color:#666;background:#f0f0f0;border-radius:4px;padding:3px 8px}
+.control-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.toggle{display:flex;justify-content:flex-start;flex-direction:row-reverse;align-items:center;gap:8px;background:#fafafa;border:1px solid #ddd;padding:8px 9px;border-radius:5px;cursor:pointer;min-height:38px;font-size:13px;font-weight:500}
+.toggle span{flex:1}
+.toggle:hover{background:#f1f1f1;border-color:#aaa}
+.toggle:has(input:checked){background:#ededed;border-color:#aaa;color:#262626}
+.toggle:has(input:not(:checked)){background:#fff;color:#777}
+.toggle:has(input:disabled){opacity:.5;cursor:default}
+.toggle input{accent-color:#333;width:16px;height:16px;flex:none;margin:0;cursor:pointer}
+.group+.group{margin-top:16px}
+.group small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.output{position:sticky;top:16px}
+.copy{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.copy .primary{flex:1}
+.code{width:100%;height:410px;border:1px solid #d5d5d5;border-radius:5px;background:#fcfcfc;color:#262626;padding:12px;font:13px/1.65 Consolas,"BIZ UDGothic",Meiryo,monospace;resize:vertical;white-space:pre;overflow:auto}
+.info{background:#f7f7f7;border:1px solid #ddd;border-radius:5px;padding:10px;color:#666;font-size:13px}
+.steps{margin:8px 0 0;padding-left:22px;color:var(--muted);font-size:13px}
+.steps li{margin:6px 0}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.field{display:flex;flex-direction:column;gap:5px;font-size:13px;color:#555}
+.field input,.field select{border:1px solid var(--line);background:#fcfcfc;color:var(--text);border-radius:5px;padding:7px;min-width:0;width:100%;height:36px}
+.field input[type=color]{padding:4px}
+.footer{font-size:13px;color:var(--muted);margin-top:16px}
+.hidden{display:none!important}
+#status{min-height:22px;font-size:13px;color:var(--green);margin-top:7px}
+.hint{font-size:12px;color:var(--muted);margin:8px 0 0}
+details{margin-top:0}
+summary{cursor:pointer;color:#444;font-weight:600;font-size:13px}
+code{font-size:.9em}
+textarea.custom{height:100px;font:13px/1.5 monospace}
+.warning{color:#81600c;font-size:12px;margin:10px 0 0}
+.sub{font-size:13px;font-weight:650;margin:15px 0 8px}
+.cutinrow{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin-top:10px}
+.cutinrow .field{width:150px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.output{position:static}.shell{padding:24px 14px}.section{padding:16px}.code{height:290px}.top{align-items:flex-start}}
+@media(max-width:420px){.control-grid{grid-template-columns:1fr 1fr}.toggle{font-size:12px;padding:8px 6px}.fields{grid-template-columns:1fr}.top{gap:10px}.top button{white-space:nowrap}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header class="top"><div><h1>ココフォリア OBS CSSメーカー</h1><p class="subtitle">表示したい要素を選んで、OBS用のカスタムCSSを生成</p></div><button id="reset" class="outline">設定リセット</button></header>
+<nav class="modebar" id="modes" aria-label="表示モード"></nav>
+<div class="layout">
+<section class="panel" aria-label="設定">
+<div id="free">
+<div class="section"><div class="heading"><h2>表示する要素</h2></div><p class="muted">チェックした要素を表示し、チェックを外した要素を非表示にします。</p>
+</div>
+<div class="section" id="groups"></div>
+<div class="section"><h3>吹き出し</h3><div class="control-grid" id="freeBalloon"></div></div>
+<div class="section"><h3>ステータス</h3><div class="control-grid" id="freeStatus"></div></div>
+<div class="section"><h3>ルームチャット</h3><div class="control-grid" id="freeChat"></div></div>
+<div class="section" id="cutSection"><h3>カットイン</h3>
+<div class="cutinrow"><label class="field">表示する秒数<input id="cutSeconds" type="number" min="0.5" max="120" step="0.5" value="5"></label></div>
+</div>
+</div>
+<div id="only" class="hidden">
+<div class="section"><div class="heading"><h2 id="modeTitle"></h2></div><p id="modeDesc" class="muted"></p><div id="options"></div></div>
+</div>
+<div class="section"><details><summary>追加CSS（任意）</summary><p class="hint">自分で書いたCSSを生成結果の末尾に追加できます。外部CSSを読み込まない場合、<code>@import</code> は使用しないでください。</p><textarea class="code custom" id="extra" aria-label="追加CSS" placeholder="/* 追加のCSS */"></textarea></details></div>
+</section>
+<aside class="panel output" aria-label="生成結果">
+<div class="section"><div class="heading"><h2>生成されたCSS</h2><span class="pill" id="modeBadge">自由設定</span></div><textarea class="code" id="result" readonly spellcheck="false" aria-label="生成されたCSS"></textarea><div class="copy"><button class="primary" id="copy">CSSをコピー</button><button id="download">テキスト保存</button></div><div id="status" role="status" aria-live="polite"></div></div>
+<div class="section"><h3>OBSでの使い方</h3><ol class="steps"><li>OBSのソースに「ブラウザ」を追加。</li><li>URLにココフォリアのルームURLを入力。</li><li>幅・高さを配信画面に合わせる（例：1920 × 1080）。必要に応じて「OBSを介して音声を制御する」を有効にする。</li><li>カスタムCSS欄を生成されたCSSに置き換える。</li><li>表示を確認。反映しない場合はブラウザソースのキャッシュを更新。</li></ol></div>
+<div class="section"><div class="info">非公式ツールです。外部CSSの読み込みは使用しません。ココフォリア 1.37.6 の検証ルームで確認した要素に対応しています。アップデートやルームの状態により動作が変わる可能性があるため、配信前に必ず確認してください。非表示はアクセス制限ではありません。</div></div>
+</aside></div>
+<p class="footer">設定はこのブラウザ内に保存されます。ルームURLやログの入力・送信は不要です。</p>
+</main>
+<script>
+'use strict';
+const modes={
+free:{name:'自由設定',desc:'個別に表示を切り替える'},
+balloon:{name:'吹き出しのみ',desc:'吹き出しに表示する要素を切り替えます。'},
+status:{name:'ステータスのみ',desc:'キャラクターのステータスを固定表示します。'},
+chat:{name:'チャットのみ',desc:'ココフォリアのルームチャット全体をそのまま表示します。'},
+};
+const groups={
+'盤面':[['boardBackground','背景'],['boardForeground','前景'],['character','キャラクター駒'],['screenPanel','スクリーンパネル'],['markerPanel','マーカーパネル']],
+'会話・演出':[['balloon','吹き出し'],['chat','ルームチャット'],['cutIn','カットイン']],
+'情報表示':[['status','ステータス'],['volume','BGM・音量']],
+'操作UI':[['header','ヘッダー']]
+};
+const keys=Object.values(groups).flat().map(([k])=>k);
+const fixedHidden=['cardDeck','newDice','diceSymbol','timer','monitoring','scaling','ctrlDrag','edit','modal'];
+const allKeys=['board',...keys,...fixedHidden];
+const defaultKeep=['boardBackground','boardForeground','character','screenPanel','markerPanel','balloon','cutIn'];
+const defaultVisible=Object.fromEntries(keys.map(k=>[k,defaultKeep.includes(k)]));
+const provisional=new Set(['cardDeck','newDice','diceSymbol','timer','monitoring','modal']);
+const options={
+chat:{toggles:[['header','上部ヘッダー'],['tabs','チャットタブ'],['composer','入力・操作欄']]},
+balloon:{toggles:[['image','アイコン','image-display'],['dice','ダイス画像','dice-display'],['skip','スキップボタン','skip-display'],['close','閉じるボタン','close-display'],['main-title','名前','main-title-display'],['sub-title','ダイス結果','sub-title-display'],['message','メッセージ','message-display']]},
+status:{toggles:[['avatar','キャラクター画像','avatar-display'],['initiative','イニシアチブ','initiative-display']]},
+};
+const defaults=()=>({mode:'free',vis:{...defaultVisible},cutSeconds:5,opts:{balloon:Object.fromEntries(options.balloon.toggles.map(x=>[x[0],true])),freeBalloon:Object.fromEntries(options.balloon.toggles.map(x=>[x[0],true])),status:{avatar:true,initiative:true},freeStatus:{avatar:true,initiative:true},chat:Object.fromEntries(options.chat.toggles.map(x=>[x[0],true])),freeChat:Object.fromEntries(options.chat.toggles.map(x=>[x[0],true]))},extra:''});
+let s=defaults();
+try{const saved=JSON.parse(localStorage.getItem('ccfolia-obs-css-v2')||'null');if(saved){s.mode=modes[saved.mode]?saved.mode:'free';s.cutSeconds=Number.isFinite(Number(saved.cutSeconds))?Math.max(.5,Math.min(120,Number(saved.cutSeconds))):5;s.vis=Object.fromEntries(keys.map(k=>[k,typeof saved.vis?.[k]==='boolean'?saved.vis[k]:defaultVisible[k]]));for(const k in s.opts)s.opts[k]={...s.opts[k],...saved.opts?.[k]};s.opts.freeBalloon.skip=s.opts.freeBalloon.close=s.opts.freeBalloon.skip&&s.opts.freeBalloon.close;s.opts.balloon.skip=s.opts.balloon.close=s.opts.balloon.skip&&s.opts.balloon.close;s.opts.status.initiative=saved.opts?.status?.initiative!==false;if(saved.opts?.chat&&typeof saved.opts.chat.composer!=='boolean')s.opts.chat.composer=!['character','dice','send','input'].every(k=>saved.opts.chat[k]===false);s.extra=typeof saved.extra==='string'?saved.extra:''}}catch{}
+const $=id=>document.getElementById(id);
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
+function persist(){try{localStorage.setItem('ccfolia-obs-css-v2',JSON.stringify(s))}catch{}}
+function toggle(key,label,value,onChange,disabled=false){const lab=el('label','toggle'),span=el('span','',label),inp=el('input');inp.type='checkbox';inp.checked=Boolean(value);inp.disabled=disabled;inp.setAttribute('aria-label',label);inp.addEventListener('change',()=>onChange(inp.checked));lab.append(span,inp);return lab}
+function button(label,fn){const b=el('button','',label);b.type='button';b.addEventListener('click',fn);return b}
+function renderFree(){
+ $('groups').replaceChildren();for(const [name,items] of Object.entries(groups)){const g=el('div','group');g.append(el('h3','',name));const grid=el('div','control-grid');for(const [k,label] of items)grid.append(toggle(k,label+(provisional.has(k)?'（暫定）':''),s.vis[k],v=>{s.vis[k]=v;renderCut();if(k==='balloon')renderFreeBalloon();if(k==='status')renderFreeStatus();if(k==='chat')renderFreeChat();update()}));g.append(grid);$('groups').append(g)}
+ renderFreeBalloon();renderFreeStatus();renderFreeChat();renderCut();
+}
+function renderFreeBalloon(){
+ $('freeBalloon').replaceChildren(...options.balloon.toggles.filter(([k])=>k!=='close').map(([k,label])=>k==='skip'?toggle('skipClose','スキップ・閉じるボタン',s.opts.freeBalloon.skip&&s.opts.freeBalloon.close,v=>{s.opts.freeBalloon.skip=s.opts.freeBalloon.close=v;update()},!s.vis.balloon):toggle(k,label,s.opts.freeBalloon[k],v=>{s.opts.freeBalloon[k]=v;update()},!s.vis.balloon)));
+}
+function renderFreeStatus(){
+ $('freeStatus').replaceChildren(...options.status.toggles.map(([k,label])=>toggle(k,label,s.opts.freeStatus[k],v=>{s.opts.freeStatus[k]=v;update()},!s.vis.status)));
+}
+function renderFreeChat(){
+ $('freeChat').replaceChildren(...options.chat.toggles.map(([k,label])=>toggle(k,label,s.opts.freeChat[k],v=>{s.opts.freeChat[k]=v;update()},!s.vis.chat)));
+}
+function renderCut(){
+ const active=s.vis.cutIn;
+ $('cutSeconds').value=s.cutSeconds;$('cutSeconds').disabled=!active;
+}
+$('cutSeconds').addEventListener('input',()=>{const v=$('cutSeconds').valueAsNumber;if(Number.isFinite(v)&&v>=.5&&v<=120){s.cutSeconds=v;update()}});
+$('cutSeconds').addEventListener('change',()=>{const v=$('cutSeconds').valueAsNumber;s.cutSeconds=Number.isFinite(v)?Math.max(.5,Math.min(120,v)):5;$('cutSeconds').value=s.cutSeconds;update()});
+function field(label,control){const lab=el('label','field');lab.append(el('span','',label),control);return lab}
+function renderOnly(){
+ const m=s.mode; $('modeTitle').textContent=modes[m].name;$('modeDesc').textContent=modes[m].desc;$('options').replaceChildren();const o=options[m];if(o){
+ if(o.toggles){$('options').append(el('div','sub','表示する要素'));const grid=el('div','control-grid');for(const [k,label] of o.toggles){if(m==='balloon'&&k==='close')continue;if(m==='balloon'&&k==='skip')grid.append(toggle('skipClose','スキップ・閉じるボタン',s.opts[m].skip&&s.opts[m].close,v=>{s.opts[m].skip=s.opts[m].close=v;update()}));else grid.append(toggle(k,label,s.opts[m][k],v=>{s.opts[m][k]=v;update()}));}$('options').append(grid)}
+ if(o.selects){const grid=el('div','fields');for(const [k,label,vals] of o.selects){const sel=el('select');for(const [v,t] of vals){const opt=el('option','',t);opt.value=v;sel.append(opt)}sel.value=s.opts[m][k];sel.addEventListener('change',()=>{s.opts[m][k]=sel.value;update()});grid.append(field(label,sel))}$('options').append(grid)}
+ }
+}
+function render(){const free=s.mode==='free';$('free').classList.toggle('hidden',!free);$('only').classList.toggle('hidden',free);$('modes').replaceChildren(...Object.entries(modes).map(([k,m])=>{const b=button(m.name,()=>{s.mode=k;render();update()});b.setAttribute('aria-pressed',String(s.mode===k));return b}));if(free)renderFree();else renderOnly();$('extra').value=s.extra}
+const rgba=(hex,opacity)=>{const x=hex.replace('#','');return 'rgba('+[0,2,4].map(i=>parseInt(x.slice(i,i+2),16)).join(', ')+', '+(opacity/100)+')'};
+/* Independent implementation. Exact selectors observed in the test room are
+   separated from semantic fallback selectors whose matches are not yet confirmed. */
+const sel={
+ board:'#root .sc-jcsPWJ > .sc-fDUjeW',
+ boardBackground:'#root .sc-jCPQUC',
+ boardForeground:'#root .sc-eBiPqj :is([aria-label="前景"],[aria-label="Foreground"],img[alt="前景"],img[alt="Foreground"])',
+ character:'#root .sc-eBiPqj img.sc-eKaOtw',
+ screenPanel:'#root .sc-eBiPqj :is([aria-label="スクリーンパネル"],[aria-label="Screen panel"],[data-type="screenPanel"])',
+ markerPanel:'#root .sc-eBiPqj [data-field-object]:has(.sc-ezjsFQ), #root .sc-eBiPqj :is([aria-label="マーカーパネル"],[aria-label="Marker panel"],[data-type="markerPanel"])',
+ cardDeck:'#root .sc-eBiPqj :is([aria-label="カードデッキ"],[aria-label="Card deck"],[data-type="cardDeck"])',
+ balloon:'#root .sc-jcsPWJ > .sc-dVSXPv[aria-label="メッセージ"]',
+ chat:'#root .sc-jfkKyr, #root .MuiDrawer-root:has(ul[aria-label="Room chat"]), #root .MuiDrawer-root:has(ul[aria-label="ルームチャット"])',
+ newDice:'#root .sc-jcsPWJ > :not(.sc-fDUjeW):has(> canvas), #root .sc-jcsPWJ > canvas, #root :is([aria-label="ダイス演出"],[aria-label="Dice animation"])',
+ diceSymbol:'#root .sc-jcsPWJ :is([aria-label="ダイスシンボル"],[aria-label="Dice symbol"])',
+ cutIn:'#root .sc-jcsPWJ > .sc-icoroQ',
+ status:'#root .sc-hRUGMy',
+ timer:'#root :is([role="timer"],[aria-label="タイマー"],[aria-label="Timer"])',
+ volume:'#root .sc-eSoXjr',
+ header:'#root header.MuiAppBar-positionFixed',
+ scaling:'#root .sc-gLwkzN',
+ ctrlDrag:'#root .sc-obpKB, #root [aria-label="Ctrl + ドラッグ"]',
+ edit:'#root button[aria-label="盤面のメニュー"]',
+ monitoring:'#root :is([aria-label="監視モード"],[aria-label="Monitoring mode"],[aria-label="観戦モード"])',
+ modal:'.MuiDialog-root:has(:is(button[aria-label="Previous"],button[aria-label="Next"],.slick-slider)), .MuiModal-root:has(:is(button[aria-label="Previous"],button[aria-label="Next"],.slick-slider))',
+ video:'body :is(video,iframe[title*="YouTube"],iframe[title*="動画"])'
+};
+const names={...Object.fromEntries(Object.values(groups).flat()),board:'盤面全体',cardDeck:'カードデッキ',newDice:'ダイス演出',diceSymbol:'ダイスシンボル',timer:'タイマー',monitoring:'監視モードのお知らせ',scaling:'拡大・縮小',ctrlDrag:'Ctrl＋ドラッグ案内',edit:'編集マーク',modal:'広告動画UI'};
+const q=(selector,body)=>selector+' {\n  '+body.split(';').map(x=>x.trim()).filter(Boolean).join(';\n  ')+';\n}';
+const hidden=selector=>q(selector,'display:none !important');
+const obsBase='html, body { margin: 0 !important; padding: 0 !important; background: transparent !important; overflow: hidden !important; }\n#root { background: transparent !important; }';
+const scrollbar='* { scrollbar-width: none !important; }\n*::-webkit-scrollbar { display: none !important; }';
+function hideElement(k){
+ const note='/* '+names[k]+'を非表示'+(provisional.has(k)?'（暫定セレクター・要実機確認）':'')+' */\n';
+ let out=note+hidden(sel[k]);
+ if(k==='board')out+='\n'+hidden(sel.boardBackground);
+ if(k==='chat')out+='\n'+q('#root .sc-jcsPWJ','width:100% !important; right:0 !important');
+ return out;
+}
+function autoHideCutIn(seconds){
+ const sec=Math.max(.5,Math.min(120,Number(seconds)||5));
+ return '/* カットイン：表示から '+sec+' 秒後に画像・背景ごと非表示 */\n'+
+ '@keyframes ccfolia_obs_cutin_hide { to { opacity: 0; visibility: hidden; } }\n'+
+ q('#root .sc-jcsPWJ > .sc-icoroQ','animation: ccfolia_obs_cutin_hide 1ms linear '+sec+'s forwards !important; pointer-events:none !important');
+}
+const onlyKeep={
+ balloon:['balloon'],
+ status:['status'],
+ chat:['chat'],
+};
+const boardParts=['boardBackground','boardForeground','character','screenPanel','markerPanel','cardDeck'];
+const important=(name,value)=>name+': '+value+' !important';
+function styleBox(t,width=true){
+ const c=[];
+ if(t.background)c.push(important('background-color',('opacity'in t)?rgba(t.background,t.opacity):t.background));
+ if(t.font)c.push(important('color',t.font));
+ if(t.size)c.push(important('font-size',t.size+'rem'));
+ if(t.border)c.push(important('border-color',t.border));
+ if(t.borderWidth!==undefined)c.push(important('border-style','solid'),important('border-width',t.borderWidth+'px'));
+ if(t.radius!==undefined)c.push(important('border-radius',t.radius+'px'));
+ if(width&&t.width)c.push(important('width',t.width+'px'),important('max-width','100vw'));
+ return c.join('; ');
+}
+const chatList='#root :is(ul[aria-label="Room chat"],ul[aria-label="ルームチャット"])';
+const chatPaper='#root .sc-jfkKyr .MuiDrawer-paper, #root .MuiDrawer-root:has('+chatList.replace('#root ','')+') .MuiDrawer-paper';
+const statusList='#root .sc-hRUGMy';
+const statusRows=statusList+' .sc-fSvWHR';
+function balloonRules(o){
+ const r=[];
+  const root=sel.balloon,box=root+' > .sc-fpqJid',bar=box+' > .MuiToolbar-root';
+  const parts={
+   image:root+' > img.sc-hDlslu',
+   dice:box+' > .sc-eEnVzt',
+   skip:bar+' > button[aria-label="スキップ"]',
+   close:bar+' > button[aria-label="閉じる"]',
+   'main-title':bar+' > h6.MuiTypography-subtitle2',
+   'sub-title':bar+' > .sc-epOiZA',
+   message:box+' > .sc-hRLeLn'
+  };
+  for(const [k,v] of Object.entries(parts))if(!o[k])r.push(hidden(v));
+  if(!o.skip&&!o.close&&!o['main-title']&&!o['sub-title'])r.push(hidden(bar));
+ return r;
+}
+
+function statusRules(o){
+ const r=[];
+  // CCFOLIA hides the status gauge group at viewport widths below 900px.
+  r.push(q(statusRows+' .sc-eYWfdp','display:flex !important'));
+  if(!o.initiative)r.push(hidden(statusRows+' .MuiBadge-badge'));
+  if(!o.avatar){
+   if(!o.initiative)r.push(hidden(statusRows+' .MuiBadge-root'));
+   else r.push(q(statusRows+' .MuiBadge-root > .MuiAvatar-root','visibility:hidden !important'));
+  }
+ return r;
+}
+
+function chatRules(o){
+ const r=[];
+  const scope=suffix=>chatPaper.split(', ').map(x=>x+suffix).join(', ');
+  const f=' > .sc-bA-DSAS > form',diceRow=f+' > .sc-clGGjC:has(> button[aria-label="D4"])';
+  if(!o.header)r.push(hidden(scope(' > header.MuiAppBar-positionSticky')));
+  if(!o.tabs)r.push(hidden(scope(f+' > header:has([role="tablist"])')));
+  if(!o.composer)r.push(hidden(scope(f+' > .sc-clGGjC:has(button[aria-label="キャラクター選択"])')+', '+scope(diceRow)+', '+scope(f+' > .sc-kJNpLD')));
+  r.push(hidden(scope(f+' > .MuiBox-root:has(a[href*="bcdice"])')+', '+scope(f+' > hr.MuiDivider-root')));
+  if(!o.tabs&&!o.composer)r.push(hidden(scope(' > .sc-bA-DSAS')));
+ return r;
+}
+
+function isolatedModeRules(m,state){
+ const o=state.opts[m]||{},r=[];
+ switch(m){
+ case 'status':
+  r.push(q(statusList,'position:fixed !important; inset:0 auto auto 0 !important'));
+  r.push(...statusRules(o));
+  break;
+ case 'chat':
+  r.push(q(chatPaper,'position:fixed !important; inset:0 !important; width:100% !important; max-width:100% !important; height:100% !important; transform:none !important; visibility:visible !important'));
+  r.push(...chatRules(o));
+  break;
+ case 'balloon':
+  r.push(...balloonRules(o));
+  break;
+
+ }
+ return r;
+}
+function generate(state){
+ const m=state.mode,rules=[];
+ const free=m==='free',vis=free?{...state.vis,board:true,...Object.fromEntries(fixedHidden.map(k=>[k,false]))}:Object.fromEntries(allKeys.map(k=>[k,onlyKeep[m].includes(k)]));
+ rules.push(obsBase);
+ rules.push(scrollbar);
+ for(const k of allKeys)if(!vis[k]){
+  // Individual board components do not need rules when their board container is hidden.
+  if(!vis.board&&boardParts.includes(k)&&!['boardBackground'].includes(k))continue;
+  rules.push(hideElement(k));
+ }
+ // The observed panel containers shared one class. Hide the shared class only
+ // when BOTH panel types are off; never assume which panel it is individually.
+ if(vis.board&&!vis.screenPanel&&!vis.markerPanel)rules.push('/* 共通パネル画像（スクリーン・マーカーの両方を非表示にする場合のみ） */\n'+hidden('#root .sc-eBiPqj .sc-iuhWPH'));
+ if(free&&vis.balloon)rules.push(...balloonRules(state.opts.freeBalloon));
+ if(free&&vis.status)rules.push(...statusRules(state.opts.freeStatus));
+ if(free&&vis.chat)rules.push(...chatRules(state.opts.freeChat));
+ if(free&&vis.cutIn)rules.push(autoHideCutIn(state.cutSeconds));
+ if(!free)rules.push(...isolatedModeRules(m,state));
+ if(state.extra.trim())rules.push('/* 追加CSS */\n'+state.extra.trim());
+ return ('/* ココフォリア OBS用CSS / '+modes[m].name+' */\n/* 独自CSS・外部スタイルシート不要 / DOM確認: 1.37.6 */\n\n'+rules.filter(Boolean).join('\n\n')).trim()+'\n';
+}
+function update(){$('result').value=generate(s);$('modeBadge').textContent=modes[s.mode].name;$('status').textContent='';persist()}
+$('extra').addEventListener('input',()=>{s.extra=$('extra').value;update()});
+$('reset').addEventListener('click',()=>{if(confirm('全モードの設定を初期状態に戻しますか？')){s=defaults();render();update()}});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('result').value);$('status').textContent='コピーしました。'}catch{const r=$('result');r.focus();r.select();r.setSelectionRange(0,r.value.length);try{if(document.execCommand('copy')){$('status').textContent='コピーしました。';return}}catch{}$('status').textContent='CSSを選択しました。手動でコピーしてください。'}});
+$('download').addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([$('result').value],{type:'text/plain;charset=utf-8'}));const a=el('a');a.href=url;a.download='ccfolia-'+s.mode+'.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$('status').textContent='テキストファイルを保存しました。'});
+render();update();
+</script>
+</body>
+</html>
