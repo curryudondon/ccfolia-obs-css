@@ -121,7 +121,7 @@ chat:{toggles:[['header','上部ヘッダー'],['tabs','チャットタブ'],['c
 balloon:{toggles:[['image','アイコン','image-display'],['dice','ダイス画像','dice-display'],['skip','スキップボタン','skip-display'],['close','閉じるボタン','close-display'],['main-title','名前','main-title-display'],['sub-title','ダイス結果','sub-title-display'],['message','メッセージ','message-display']]},
 status:{toggles:[['avatar','キャラクター画像','avatar-display'],['initiative','イニシアチブ','initiative-display']]},
 };
-const defaults=()=>({mode:'free',vis:{...defaultVisible},cutSeconds:5,opts:{balloon:Object.fromEntries(options.balloon.toggles.map(x=>[x[0],true])),freeBalloon:Object.fromEntries(options.balloon.toggles.map(x=>[x[0],true])),status:{avatar:true,initiative:true},freeStatus:{avatar:true,initiative:true},chat:Object.fromEntries(options.chat.toggles.map(x=>[x[0],true])),freeChat:Object.fromEntries(options.chat.toggles.map(x=>[x[0],true]))},extra:''});
+const defaults=()=>({mode:'free',vis:{...defaultVisible},cutSeconds:5,opts:{balloon:Object.fromEntries(options.balloon.toggles.map(x=>[x[0],true])),freeBalloon:{...Object.fromEntries(options.balloon.toggles.map(x=>[x[0],true])),center:false},status:{avatar:true,initiative:true},freeStatus:{avatar:true,initiative:true},chat:Object.fromEntries(options.chat.toggles.map(x=>[x[0],true])),freeChat:Object.fromEntries(options.chat.toggles.map(x=>[x[0],true]))},extra:''});
 let s=defaults();
 try{const saved=JSON.parse(localStorage.getItem('ccfolia-obs-css-v2')||'null');if(saved){s.mode=modes[saved.mode]?saved.mode:'free';s.cutSeconds=Number.isFinite(Number(saved.cutSeconds))?Math.max(.5,Math.min(120,Number(saved.cutSeconds))):5;s.vis=Object.fromEntries(keys.map(k=>[k,typeof saved.vis?.[k]==='boolean'?saved.vis[k]:defaultVisible[k]]));for(const k in s.opts)s.opts[k]={...s.opts[k],...saved.opts?.[k]};s.opts.freeBalloon.skip=s.opts.freeBalloon.close=s.opts.freeBalloon.skip&&s.opts.freeBalloon.close;s.opts.balloon.skip=s.opts.balloon.close=s.opts.balloon.skip&&s.opts.balloon.close;s.opts.status.initiative=saved.opts?.status?.initiative!==false;if(saved.opts?.chat&&typeof saved.opts.chat.composer!=='boolean')s.opts.chat.composer=!['character','dice','send','input'].every(k=>saved.opts.chat[k]===false);s.extra=typeof saved.extra==='string'?saved.extra:''}}catch{}
 const $=id=>document.getElementById(id);
@@ -134,7 +134,7 @@ function renderFree(){
  renderFreeBalloon();renderFreeStatus();renderFreeChat();renderCut();
 }
 function renderFreeBalloon(){
- $('freeBalloon').replaceChildren(...options.balloon.toggles.filter(([k])=>k!=='close').map(([k,label])=>k==='skip'?toggle('skipClose','スキップ・閉じるボタン',s.opts.freeBalloon.skip&&s.opts.freeBalloon.close,v=>{s.opts.freeBalloon.skip=s.opts.freeBalloon.close=v;update()},!s.vis.balloon):toggle(k,label,s.opts.freeBalloon[k],v=>{s.opts.freeBalloon[k]=v;update()},!s.vis.balloon)));
+ $('freeBalloon').replaceChildren(...options.balloon.toggles.filter(([k])=>k!=='close').map(([k,label])=>k==='skip'?toggle('skipClose','スキップ・閉じるボタン',s.opts.freeBalloon.skip&&s.opts.freeBalloon.close,v=>{s.opts.freeBalloon.skip=s.opts.freeBalloon.close=v;update()},!s.vis.balloon):toggle(k,label,s.opts.freeBalloon[k],v=>{s.opts.freeBalloon[k]=v;update()},!s.vis.balloon)),toggle('center','中央寄せ',s.opts.freeBalloon.center,v=>{s.opts.freeBalloon.center=v;update()},!s.vis.balloon));
 }
 function renderFreeStatus(){
  $('freeStatus').replaceChildren(...options.status.toggles.map(([k,label])=>toggle(k,label,s.opts.freeStatus[k],v=>{s.opts.freeStatus[k]=v;update()},!s.vis.status)));
@@ -295,7 +295,16 @@ function generate(state){
  // The observed panel containers shared one class. Hide the shared class only
  // when BOTH panel types are off; never assume which panel it is individually.
  if(vis.board&&!vis.screenPanel&&!vis.markerPanel)rules.push('/* 共通パネル画像（スクリーン・マーカーの両方を非表示にする場合のみ） */\n'+hidden('#root .sc-eBiPqj .sc-iuhWPH'));
- if(free&&vis.balloon)rules.push(...balloonRules(state.opts.freeBalloon));
+ if(free&&vis.balloon){
+  rules.push(...balloonRules(state.opts.freeBalloon));
+  if(state.opts.freeBalloon.center){
+   rules.push('/* 吹き出し：左右の表示要素を避けて中央寄せ */\n'+q(sel.balloon,'left:52px !important; right:52px !important'));
+   if(vis.status){
+    const statusRight=((!state.opts.freeStatus.avatar&&!state.opts.freeStatus.initiative)?222:264)-(vis.chat?144:0);
+    rules.push(q('#root:has(.sc-hRUGMy .sc-fSvWHR) .sc-jcsPWJ > .sc-dVSXPv[aria-label="メッセージ"]','left:'+(52+statusRight/2)+'px !important; right:'+(52-statusRight/2)+'px !important'));
+   }
+  }
+ }
  if(free&&vis.status)rules.push(...statusRules(state.opts.freeStatus));
  if(free&&vis.chat)rules.push(...chatRules(state.opts.freeChat));
  if(free&&vis.cutIn)rules.push(autoHideCutIn(state.cutSeconds));
