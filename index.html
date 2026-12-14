@@ -100,6 +100,7 @@ textarea.custom{height:100px;font:13px/1.5 monospace}
 'use strict';
 const modes={
 free:{name:'自由設定',desc:'個別に表示を切り替える'},
+scene:{name:'前景/背景のみ',desc:'前景または背景だけを表示します。'},
 balloon:{name:'吹き出しのみ',desc:'吹き出しに表示する要素を切り替えます。'},
 status:{name:'ステータスのみ',desc:'キャラクターのステータスを固定表示します。'},
 chat:{name:'チャットのみ',desc:'ココフォリアのルームチャット全体をそのまま表示します。'},
@@ -121,9 +122,9 @@ chat:{toggles:[['header','上部ヘッダー'],['tabs','チャットタブ'],['c
 balloon:{toggles:[['image','アイコン','image-display'],['dice','ダイス画像','dice-display'],['skip','スキップボタン','skip-display'],['close','閉じるボタン','close-display'],['main-title','名前','main-title-display'],['sub-title','ダイス結果','sub-title-display'],['message','メッセージ','message-display']]},
 status:{toggles:[['avatar','キャラクター画像','avatar-display'],['initiative','イニシアチブ','initiative-display']]},
 };
-const defaults=()=>({mode:'free',vis:{...defaultVisible},cutSeconds:5,opts:{balloon:Object.fromEntries(options.balloon.toggles.map(x=>[x[0],true])),freeBalloon:{...Object.fromEntries(options.balloon.toggles.map(x=>[x[0],true])),center:false},status:{avatar:true,initiative:true},freeStatus:{avatar:true,initiative:true},chat:Object.fromEntries(options.chat.toggles.map(x=>[x[0],true])),freeChat:Object.fromEntries(options.chat.toggles.map(x=>[x[0],true]))},extra:''});
+const defaults=()=>({mode:'free',vis:{...defaultVisible},cutSeconds:5,opts:{scene:{layer:'boardForeground'},balloon:Object.fromEntries(options.balloon.toggles.map(x=>[x[0],true])),freeBalloon:{...Object.fromEntries(options.balloon.toggles.map(x=>[x[0],true])),center:false},status:{avatar:true,initiative:true},freeStatus:{avatar:true,initiative:true},chat:{...Object.fromEntries(options.chat.toggles.map(x=>[x[0],true])),layout2:false,layout4:false},freeChat:Object.fromEntries(options.chat.toggles.map(x=>[x[0],true]))},extra:''});
 let s=defaults();
-try{const saved=JSON.parse(localStorage.getItem('ccfolia-obs-css-v2')||'null');if(saved){s.mode=modes[saved.mode]?saved.mode:'free';s.cutSeconds=Number.isFinite(Number(saved.cutSeconds))?Math.max(.5,Math.min(120,Number(saved.cutSeconds))):5;s.vis=Object.fromEntries(keys.map(k=>[k,typeof saved.vis?.[k]==='boolean'?saved.vis[k]:defaultVisible[k]]));for(const k in s.opts)s.opts[k]={...s.opts[k],...saved.opts?.[k]};s.opts.freeBalloon.skip=s.opts.freeBalloon.close=s.opts.freeBalloon.skip&&s.opts.freeBalloon.close;s.opts.balloon.skip=s.opts.balloon.close=s.opts.balloon.skip&&s.opts.balloon.close;s.opts.status.initiative=saved.opts?.status?.initiative!==false;if(saved.opts?.chat&&typeof saved.opts.chat.composer!=='boolean')s.opts.chat.composer=!['character','dice','send','input'].every(k=>saved.opts.chat[k]===false);s.extra=typeof saved.extra==='string'?saved.extra:''}}catch{}
+try{const saved=JSON.parse(localStorage.getItem('ccfolia-obs-css-v2')||'null');if(saved){s.mode=modes[saved.mode]?saved.mode:'free';s.cutSeconds=Number.isFinite(Number(saved.cutSeconds))?Math.max(.5,Math.min(120,Number(saved.cutSeconds))):5;s.vis=Object.fromEntries(keys.map(k=>[k,typeof saved.vis?.[k]==='boolean'?saved.vis[k]:defaultVisible[k]]));for(const k in s.opts)s.opts[k]={...s.opts[k],...saved.opts?.[k]};s.opts.scene.layer=s.opts.scene.layer==='boardBackground'?'boardBackground':'boardForeground';s.opts.freeBalloon.skip=s.opts.freeBalloon.close=s.opts.freeBalloon.skip&&s.opts.freeBalloon.close;s.opts.balloon.skip=s.opts.balloon.close=s.opts.balloon.skip&&s.opts.balloon.close;s.opts.status.initiative=saved.opts?.status?.initiative!==false;if(saved.opts?.chat&&typeof saved.opts.chat.composer!=='boolean')s.opts.chat.composer=!['character','dice','send','input'].every(k=>saved.opts.chat[k]===false);s.opts.chat.layout2=s.opts.chat.layout2===true&&!s.opts.chat.layout4;s.opts.chat.layout4=s.opts.chat.layout4===true;s.extra=typeof saved.extra==='string'?saved.extra:''}}catch{}
 const $=id=>document.getElementById(id);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
 function persist(){try{localStorage.setItem('ccfolia-obs-css-v2',JSON.stringify(s))}catch{}}
@@ -150,8 +151,17 @@ $('cutSeconds').addEventListener('input',()=>{const v=$('cutSeconds').valueAsNum
 $('cutSeconds').addEventListener('change',()=>{const v=$('cutSeconds').valueAsNumber;s.cutSeconds=Number.isFinite(v)?Math.max(.5,Math.min(120,v)):5;$('cutSeconds').value=s.cutSeconds;update()});
 function field(label,control){const lab=el('label','field');lab.append(el('span','',label),control);return lab}
 function renderOnly(){
- const m=s.mode; $('modeTitle').textContent=modes[m].name;$('modeDesc').textContent=modes[m].desc;$('options').replaceChildren();const o=options[m];if(o){
+ const m=s.mode; $('modeTitle').textContent=modes[m].name;$('modeDesc').textContent=modes[m].desc;$('options').replaceChildren();const o=options[m];if(m==='scene'){
+  const grid=el('div','control-grid');for(const [key,label] of [['boardForeground','前景のみ表示'],['boardBackground','背景のみ表示']]){
+   const lab=el('label','toggle'),span=el('span','',label),inp=el('input');inp.type='radio';inp.name='scene-layer';inp.value=key;inp.checked=s.opts.scene.layer===key;inp.setAttribute('aria-label',label);inp.addEventListener('change',()=>{if(inp.checked){s.opts.scene.layer=key;update()}});lab.append(span,inp);grid.append(lab);
+  }$('options').append(grid);
+ }if(o){
  if(o.toggles){$('options').append(el('div','sub','表示する要素'));const grid=el('div','control-grid');for(const [k,label] of o.toggles){if(m==='balloon'&&k==='close')continue;if(m==='balloon'&&k==='skip')grid.append(toggle('skipClose','スキップ・閉じるボタン',s.opts[m].skip&&s.opts[m].close,v=>{s.opts[m].skip=s.opts[m].close=v;update()}));else grid.append(toggle(k,label,s.opts[m][k],v=>{s.opts[m][k]=v;update()}));}$('options').append(grid)}
+ if(m==='chat'){
+  $('options').append(el('div','sub','チャットの並び方'));const grid=el('div','control-grid');
+  for(const [key,label,other] of [['layout2','横2列（最新2件）','layout4'],['layout4','2×2（最新4件）','layout2']])grid.append(toggle(key,label,s.opts.chat[key],v=>{s.opts.chat[key]=v;if(v)s.opts.chat[other]=false;renderOnly();update()}));
+  $('options').append(grid);
+ }
  if(o.selects){const grid=el('div','fields');for(const [k,label,vals] of o.selects){const sel=el('select');for(const [v,t] of vals){const opt=el('option','',t);opt.value=v;sel.append(opt)}sel.value=s.opts[m][k];sel.addEventListener('change',()=>{s.opts[m][k]=sel.value;update()});grid.append(field(label,sel))}$('options').append(grid)}
  }
 }
@@ -189,7 +199,7 @@ const hidden=selector=>q(selector,'display:none !important');
 const obsBase='html, body { margin: 0 !important; padding: 0 !important; background: transparent !important; overflow: hidden !important; }\n#root { background: transparent !important; }';
 const scrollbar='* { scrollbar-width: none !important; }\n*::-webkit-scrollbar { display: none !important; }';
 function hideElement(k){
- const note='/* '+names[k]+'を非表示'+(provisional.has(k)?'（暫定セレクター・要実機確認）':'')+' */\n';
+ const note='/* '+names[k]+'を非表示'+' */\n';
  let out=note+hidden(sel[k]);
  if(k==='board')out+='\n'+hidden(sel.boardBackground);
  if(k==='chat')out+='\n'+q('#root .sc-jcsPWJ','width:100% !important; right:0 !important');
@@ -264,9 +274,40 @@ function chatRules(o){
  return r;
 }
 
+function chatLayoutRules(o){
+ const n=o.layout4?4:o.layout2?2:0;
+ if(!n)return [];
+ const list=chatList+':has(> li)';
+ return [
+  '/* チャット：最新'+n+'件を'+(n===4?'2列×2段':'横2列')+'に配置 */',
+  q(list,'display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important; grid-auto-flow:row !important; grid-auto-rows:auto !important; align-content:end !important; align-items:start !important; width:100% !important; min-width:0 !important; overflow:hidden !important'),
+  hidden(list+' > li:not(:nth-last-of-type(-n+'+n+')), '+list+' > :not(li)'),
+  q(list+' > li','width:100% !important; min-width:0 !important; max-width:100% !important; box-sizing:border-box !important; overflow-wrap:anywhere !important; align-self:start !important')
+ ];
+}
 function isolatedModeRules(m,state){
  const o=state.opts[m]||{},r=[];
  switch(m){
+ case 'scene':
+  if(o.layer==='boardBackground'){
+   // The field contains not just piece images but their labels, foreground,
+   // and other scene nodes. Hide the field as a whole, preserving the background.
+   const bg='.sc-jCPQUC';
+   const roots=[sel.board,'#root .sc-eBiPqj'];
+   r.push('/* 背景のみ：盤面・前景・駒の名前をまとめて非表示 */');
+   for(const root of roots){
+    r.push(hidden(root+':not('+bg+'):not(:has('+bg+'))'));
+    const nested=root+':has('+bg+')';
+    r.push(q(nested+', '+nested+' *:not('+bg+'):not('+bg+' *)','visibility:hidden !important'));
+    r.push(q(nested+' '+bg+', '+nested+' '+bg+' *','visibility:visible !important'));
+   }
+  }else{
+   // A character label may be rendered alongside its image, not inside it.
+   // Hide the individual field object or image wrapper, not the field itself.
+   r.push('/* 前景のみ：キャラクター駒の名前を含む駒全体を非表示 */');
+   r.push(hidden('#root .sc-eBiPqj [data-field-object]:has(img.sc-eKaOtw), #root .sc-eBiPqj :is([data-character-id],[data-character],[draggable="true"]):has(img.sc-eKaOtw), #root .sc-eBiPqj *:has(> img.sc-eKaOtw)'));
+  }
+  break;
  case 'status':
   r.push(q(statusList,'position:fixed !important; inset:0 auto auto 0 !important'));
   r.push(...statusRules(o));
@@ -274,6 +315,7 @@ function isolatedModeRules(m,state){
  case 'chat':
   r.push(q(chatPaper,'position:fixed !important; inset:0 !important; width:100% !important; max-width:100% !important; height:100% !important; transform:none !important; visibility:visible !important'));
   r.push(...chatRules(o));
+  r.push(...chatLayoutRules(o));
   break;
  case 'balloon':
   r.push(...balloonRules(o));
@@ -284,7 +326,7 @@ function isolatedModeRules(m,state){
 }
 function generate(state){
  const m=state.mode,rules=[];
- const free=m==='free',vis=free?{...state.vis,board:true,...Object.fromEntries(fixedHidden.map(k=>[k,false]))}:Object.fromEntries(allKeys.map(k=>[k,onlyKeep[m].includes(k)]));
+ const free=m==='free',keep=m==='scene'?['board',state.opts.scene.layer]:onlyKeep[m],vis=free?{...state.vis,board:true,...Object.fromEntries(fixedHidden.map(k=>[k,false]))}:Object.fromEntries(allKeys.map(k=>[k,keep.includes(k)]));
  rules.push(obsBase);
  rules.push(scrollbar);
  for(const k of allKeys)if(!vis[k]){
